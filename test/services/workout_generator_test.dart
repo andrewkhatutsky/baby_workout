@@ -2,7 +2,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:baby_workout/models/exercise.dart';
 import 'package:baby_workout/models/user_profile.dart';
-import 'package:baby_workout/models/workout.dart';
 import 'package:baby_workout/services/workout_generator.dart';
 
 void main() {

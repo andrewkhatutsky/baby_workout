@@ -38,7 +38,7 @@ class Workout {
 
   // Get a descriptive name based on focus area and difficulty
   String get name {
-    return '${focusAreaLabel} ${difficultyLabel}';
+    return '$focusAreaLabel $difficultyLabel';
   }
 
   // Get total duration including rest periods

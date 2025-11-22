@@ -1,3 +1,4 @@
+import 'exercise.dart';
 import 'workout.dart';
 
 enum SessionStatus {
