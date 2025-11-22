@@ -95,9 +95,11 @@ lib/
 │   ├── user_profile.dart          # User + baby info + stats
 │   └── workout_session.dart       # Active session state
 ├── data/
-│   ├── exercise_data.dart         # Exercise library seed data
+│   ├── exercises.json             # 57 exercises with baby accommodation flags
+│   ├── exercise_loader.dart       # Load exercises from JSON (cached)
 │   └── database_helper.dart       # SQLite for history
 ├── services/
+│   ├── exercise_filters.dart      # Filter helpers (safety + variety)
 │   └── workout_generator.dart     # Dynamic workout generation logic
 ├── providers/
 │   ├── user_provider.dart         # User profile + baby capabilities
@@ -145,20 +147,76 @@ lib/
 - Methods: pause(), resume(), complete(), abandon()
 
 ### Dynamic Workout Generation Logic
-- Filter exercise library by baby requirements (age, neck control)
-- Match exercise difficulty to user fitness level
-- Select 6-8 exercises for desired focus area
-- Generate 10-minute workout from compatible exercises
-- Rotate exercises to provide variety
-- Avoid recently used exercises
+
+**Safety Filters (Required)**:
+1. Filter by baby compatibility (neck control requirement)
+2. Filter by user fitness level (includes one level below for variety)
+3. Filter by focus area if specified
+
+**Variety Optimization (Optional)**:
+- Smart recency handling: prioritize non-recent exercises first
+- If not enough non-recent exercises available, append recent ones as fallback
+- Ensures all non-recent exercises are used before any recent ones
+
+**Exercise Selection**:
+- Select 6-8 exercises for target workout duration (~10 minutes)
+- For focused workouts: select from single focus area
+- For full-body: balance across multiple focus areas
+- Use randomization within priority groups for variety
+
+**Implementation Details**:
+- `ExerciseFilters` class: Separate helpers for each filter type
+- `WorkoutGenerator` class: Main generation logic with configurable randomization
+- Comprehensive test coverage (26 tests) verifying safety and variety logic
 - No browsing UI - system generates and recommends "Today's Workout" on home screen
 
+### Storage Layer Architecture
+
+**SQLite Database** (`lib/data/database_helper.dart`):
+- Stores workout history with full exercise details
+- Exercise IDs stored as JSON arrays for flexibility and accurate variety tracking
+- Indexed queries for performance (completed_at, was_completed)
+- Key methods:
+  - `saveWorkout()` - Store completed/abandoned workouts with exercise ID arrays
+  - `getRecentExerciseIds()` - Get unique exercise IDs from last N workouts for variety
+  - `getTotalCompletedCount()` / `getTotalMinutesExercised()` - Stats calculation
+  - `getWorkoutCountForDate()` - For streak calculation
+  - `getDatesWithWorkouts()` - For calendar view
+  - `getCompletedWorkouts()` / `getAllHistory()` - History queries
+
+**SharedPreferences** (`lib/services/user_storage.dart`):
+- User profile persistence (baby age, neck control, fitness level, limitations)
+- Workout stats (total completed, total minutes, current streak, last workout date)
+- Individual field update methods for efficiency:
+  - `updateBabyAge()` - Update baby age without full profile save
+  - `updateBabyNeckControl()` - Update neck control status
+  - `updateFitnessLevel()` - Update user fitness level
+  - `updateLimitations()` - Update physical limitations
+  - `updateWorkoutStats()` - Batch update all workout-related stats
+- Profile existence checking for onboarding flow (`hasProfile()`)
+
+**Test Coverage**:
+- 46 comprehensive tests total covering:
+  - Workout generation: Filter correctness (safety critical), recency prioritization (26 tests)
+  - Database operations: CRUD, stats calculation, date-based queries (7 tests)
+  - User storage: Profile persistence, individual field updates (13 tests)
+  - Data models: Serialization, compatibility checking
+- Fixed random seed for reproducible test results
+- Uses sqflite_common_ffi for database testing without platform dependencies
+
+### Exercise Library
+- **57 exercises** total in `lib/data/exercises.json`
+- Distribution: 23 Beginner, 21 Intermediate, 13 Advanced
+- All exercises include baby distraction tips
+- Safety-focused: No high-intensity movements with baby nearby (burpees, mountain climbers removed)
+- Each exercise has baby accommodation flags: requiresBabyHeld, requiresBabyCarrier, requiresNeckStability, babyCanBeNearby
+
 ### Workout Structure
-- Each workout: exactly 10 minutes
+- Each workout: exactly 10 minutes (dynamically generated)
 - 6-8 exercises per workout
 - 45-60 seconds per exercise with 15-30 second rest periods
 - Categories: Difficulty (Beginner/Intermediate/Advanced), Focus area (Full Body/Core/Upper Body/Lower Body/Cardio)
-- Baby accommodation flags per exercise: held, carrier, neck stability required, nearby only
+- Baby requirements derived from selected exercises
 
 ### User Flow
 1. **Home Screen**: See recommended workout + baby requirement icons + stats → Tap "Start Workout"

@@ -126,11 +126,37 @@ A mobile fitness app designed for parents to complete quick, effective 10-minute
 
 ## MVP Features (Phase 1)
 
-1. Exercise library with baby accommodation flags
-2. Dynamic workout generation based on baby capabilities and user fitness level
-3. Basic workout player with timer
-4. Simple progress tracking (workouts completed)
-5. User profile with baby age and neck control status
+### ✅ Completed
+1. **Exercise library with baby accommodation flags** (57 exercises)
+   - 23 Beginner, 21 Intermediate, 13 Advanced exercises
+   - All exercises include baby distraction tips
+   - Safety-focused: No dangerous high-movement exercises with baby nearby
+   - JSON-based storage in `lib/data/exercises.json`
+
+2. **Dynamic workout generation** based on baby capabilities and user fitness level
+   - Smart filtering by baby neck control requirement (safety critical)
+   - Difficulty matching with one-level-below inclusion for variety
+   - Focus area targeting (Full Body, Core, Upper/Lower Body, Cardio)
+   - Intelligent recency handling: prioritizes fresh exercises, falls back to recent if needed
+   - Comprehensive test coverage (26 tests)
+
+3. **Data models** for all core entities
+   - Exercise, Workout, UserProfile, WorkoutSession models
+   - Full JSON serialization support
+   - Baby compatibility checking built-in
+
+4. **Storage layer** for persistence
+   - SQLite database for workout history with exercise tracking
+   - SharedPreferences for user profile
+   - Stores exercise IDs as JSON arrays for true variety tracking
+   - Stats calculation: total workouts, minutes, streaks
+   - Date-based queries for calendar views
+   - 20 comprehensive tests covering all storage operations
+
+### 🚧 In Progress / To Do
+5. Basic workout player with timer
+6. Simple progress tracking UI (display stats from storage)
+7. User profile management UI
 
 ## Future Enhancements (Phase 2+)
 
@@ -144,6 +170,60 @@ A mobile fitness app designed for parents to complete quick, effective 10-minute
 - Postpartum-specific recovery programs
 - Diastasis recti safe exercises filter
 
+## Technical Implementation Notes
+
+### Exercise Library Design
+- **57 exercises** stored in JSON format for easy editing
+- Each exercise includes comprehensive metadata:
+  - Timing: duration (45-60s), rest period (15-30s)
+  - Classification: difficulty, focus area
+  - Baby requirements: 4 boolean flags for different accommodation types
+  - Guidance: descriptions and baby distraction tips
+- Safety principle: Removed all high-intensity movements with baby nearby (burpees, mountain climbers)
+- Exercises prioritize controlled movements when baby is present
+
+### Workout Generation Algorithm
+1. **Safety Filters** (required, applied in order):
+   - Baby compatibility: Filters by neck control requirement
+   - Difficulty matching: User's level + one below for variety
+   - Focus area: Optional targeting for specific body areas
+
+2. **Variety Optimization** (optional):
+   - Prioritizes non-recent exercises to front of list
+   - Falls back to recent exercises only if insufficient fresh options
+   - Guarantees all non-recent exercises selected before any recent ones
+
+3. **Exercise Selection**:
+   - Targets 6-8 exercises for ~10 minute duration
+   - Balanced selection across focus areas for full-body workouts
+   - Randomization within priority groups maintains variety
+
+### Storage Layer Architecture
+
+**SQLite Database** (`lib/data/database_helper.dart`):
+- Stores workout history with full exercise details
+- Exercise IDs stored as JSON arrays for flexibility
+- Indexed queries for performance (completed_at, was_completed)
+- Methods:
+  - `saveWorkout()` - Store completed/abandoned workouts
+  - `getRecentExerciseIds()` - Get unique exercise IDs from last N workouts
+  - `getTotalCompletedCount()` / `getTotalMinutesExercised()` - Stats
+  - `getWorkoutCountForDate()` - For streak calculation
+  - `getDatesWithWorkouts()` - For calendar view
+
+**SharedPreferences** (`lib/services/user_storage.dart`):
+- User profile persistence (baby age, neck control, fitness level, limitations)
+- Workout stats (total completed, total minutes, current streak, last workout date)
+- Individual field update methods for efficiency
+- Profile existence checking for onboarding flow
+
+### Testing Strategy
+- **46 comprehensive tests** covering:
+  - Workout generation: Filter correctness (safety critical), recency prioritization
+  - Storage layer: CRUD operations, stats calculation, date-based queries
+  - Data models: Serialization, compatibility checking
+- Fixed random seed for reproducible test results
+
 ## Safety Considerations
 
 - Clear disclaimers about consulting healthcare providers
@@ -151,6 +231,7 @@ A mobile fitness app designed for parents to complete quick, effective 10-minute
 - Baby safety tips prominently displayed
 - Age-appropriate baby involvement guidelines
 - Emergency stop instructions
+- Exercise library vetted for baby safety (no dangerous movements near baby)
 
 ## Success Metrics
 
